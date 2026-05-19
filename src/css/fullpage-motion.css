@@ -1,0 +1,99 @@
+/* Motion System & Fullpage Variables */
+:root {
+  --colorDark: #0e0d0c;
+  --colorLight: #ffffff;
+  --colorSecondaryDark: #404040;
+  --colorSecondaryLight: #bfbfbf;
+  --colorSecondaryHalfLight: #f2f2f2;
+  --colorWhite: #fff;
+}
+
+body.lightGradient {
+  background: linear-gradient(
+    90deg,
+    var(--colorWhite) 0%,
+    var(--colorSecondaryHalfLight) 100%
+  );
+}
+
+body.darkGradient {
+  background: linear-gradient(90deg, #000000 0%, #222121 100%);
+}
+
+.lightGradient {
+  background: linear-gradient(
+    90deg,
+    var(--colorWhite) 0%,
+    var(--colorSecondaryHalfLight) 100%
+  );
+}
+
+.darkGradient {
+  background: linear-gradient(90deg, #000000 0%, #222121 100%);
+}
+
+.section {
+  overflow: hidden !important;
+  display: flex !important;
+  min-height: 100dvh !important;
+  position: relative !important;
+  isolation: isolate !important;
+}
+
+.rounded__div__down,
+.rounded__div__up {
+  height: 0vh;
+  width: 100%;
+  position: absolute;
+  left: 0;
+  overflow: hidden;
+  z-index: 999;
+}
+
+.rounded__div__down {
+  top: 0;
+}
+
+.rounded__div__up {
+  bottom: 0;
+}
+
+.round__bg__down,
+.round__bg__up {
+  height: 775%;
+  width: 150%;
+  position: absolute;
+  left: 50%;
+  border-radius: 50%;
+  transform: translateX(-50%);
+}
+
+.round__bg__down {
+  top: 0;
+}
+
+.round__bg__up {
+  bottom: 0;
+}
+
+/* Mask for text reveal */
+.mask {
+  overflow: hidden;
+}
+
+.left .animation__wrapper {
+  overflow: hidden;
+  position: relative;
+}
+
+.left .animate__this {
+  display: inline-block;
+  position: absolute;
+  white-space: nowrap;
+  opacity: 0;
+}
+
+/* Base style for elements that will be revealed */
+.anime {
+  visibility: visible;
+}

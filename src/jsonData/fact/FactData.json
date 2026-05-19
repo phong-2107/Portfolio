@@ -1,0 +1,34 @@
+[
+    {
+        "id": 1,
+        "activeClass": "active",
+        "thumb": "fun-fact1.png",
+        "delay": "100",
+        "title": "Years Crafting Interfaces",
+        "end": "6"
+    },
+    {
+        "id": 2,
+        "activeClass": "",
+        "thumb": "fun-fact2.png",
+        "delay": "200",
+        "title": "Selected Projects",
+        "end": "28"
+    },
+    {
+        "id": 3,
+        "activeClass": "",
+        "thumb": "fun-fact3.png",
+        "delay": "400",
+        "title": "Motion Concepts",
+        "end": "60"
+    },
+    {
+        "id": 4,
+        "activeClass": "",
+        "thumb": "fun-fact4.png",
+        "delay": "600",
+        "title": "Launch-Ready Builds",
+        "end": "14"
+    }
+]

@@ -1,0 +1,46 @@
+[
+    {
+        "id": 1,
+        "activeClass": "active",
+        "name": "Portfolio Direction",
+        "thumb": "service1.png",
+        "thumbFull1": "service-single1-1.jpg",
+        "thumbFull2": "service-single1-2.jpg",
+        "text": "A focused visual and content direction system for personal brands, creators, founders, and digital studios.",
+        "price": "1200",
+        "icon": "service-icon1.svg"
+    },
+    {
+        "id": 2,
+        "activeClass": "",
+        "name": "Interactive Web Design",
+        "thumb": "service2.png",
+        "thumbFull1": "service-single2-1.jpg",
+        "thumbFull2": "service-single2-2.jpg",
+        "text": "High-impact interface design with strong typography, motion rhythm, and clear responsive structure.",
+        "price": "1800",
+        "icon": "service-icon2.svg"
+    },
+    {
+        "id": 3,
+        "activeClass": "",
+        "name": "Frontend Development",
+        "thumb": "service3.png",
+        "thumbFull1": "service-single3-1.jpg",
+        "thumbFull2": "service-single3-2.jpg",
+        "text": "Production-ready React implementation with reusable components, animation systems, and clean handoff.",
+        "price": "2200",
+        "icon": "service-icon3.svg"
+    },
+    {
+        "id": 4,
+        "activeClass": "",
+        "name": "Motion and 3D Experiments",
+        "thumb": "service4.png",
+        "thumbFull1": "service-single4-1.jpg",
+        "thumbFull2": "service-single4-2.jpg",
+        "text": "Cinematic backgrounds, scroll-triggered animation, and prototype-ready WebGL/Three.js moments.",
+        "price": "1500",
+        "icon": "service-icon4.svg"
+    }
+]

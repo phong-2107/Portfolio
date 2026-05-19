@@ -1,0 +1,29 @@
+[
+    {
+        "id": 1,
+        "thumb": "project-1.jpg",
+        "projectName": "Motion Portfolio",
+        "subTitle1": "A cinematic portfolio homepage with",
+        "subTitle2": "video background and scroll-led reveals.",
+        "info": "Portfolio Website",
+        "date": "April 2026"
+    },
+    {
+        "id": 2,
+        "thumb": "project-2.jpg",
+        "projectName": "Creator Identity",
+        "subTitle1": "A visual system for a digital creator",
+        "subTitle2": "built around sharp type and flexible sections.",
+        "info": "Brand System",
+        "date": "February 2026"
+    },
+    {
+        "id": 3,
+        "thumb": "project-3.jpg",
+        "projectName": "Interactive Launch",
+        "subTitle1": "A responsive landing page prototype",
+        "subTitle2": "with motion, hover states, and fast build flow.",
+        "info": "Frontend Build",
+        "date": "January 2026"
+    }
+]
