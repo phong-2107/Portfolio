@@ -19,6 +19,7 @@ import Dependency from './components/utilities/Dependency';
 import RoutesScrollToTop from './components/utilities/RoutesScrollToTop';
 import { useState } from 'react';
 import Preloader from './components/utilities/Preloader';
+import { ScrollToTopButton } from './components/utilities/ScrollToTopButton';
 
 function App() {
 
@@ -36,6 +37,7 @@ function App() {
         <>
           <Routers />
           <RoutesScrollToTop />
+          <ScrollToTopButton />
           <ToastContainer />
         </>
       }

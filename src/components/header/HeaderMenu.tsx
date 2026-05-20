@@ -1,14 +1,30 @@
-import { Link } from "react-router-dom";
+import type { MouseEvent } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import logo1 from "/assets/images/logo-1.png"
+import { scrollToHomeTop } from "../utilities/scrollNavigation";
 
 const HeaderMenu = () => {
+    const location = useLocation();
+    const navigate = useNavigate();
+
+    const handleHomeClick = (event: MouseEvent<HTMLAnchorElement>) => {
+        event.preventDefault();
+
+        if (location.pathname === "/") {
+            scrollToHomeTop();
+            return;
+        }
+
+        navigate("/");
+    };
+
     return (
         <>
             <header className="header-menu-wrap">
                 <div className="custom-container">
                     <div className="custom-row">
 
-                        <Link to="/" className="logo">
+                        <Link to="/" className="logo" onClick={handleHomeClick} aria-label="Go to home">
                             <img src={logo1} alt="logo" />
                         </Link>
 
@@ -16,7 +32,7 @@ const HeaderMenu = () => {
                         <nav className="navbar">
                             <ul className="menu">
                                 <li>
-                                    <Link to="/">Home</Link>
+                                    <Link to="/" onClick={handleHomeClick}>Home</Link>
                                 </li>
                                 <li>
                                     <Link to="/projects">Projects <span>(7)</span></Link>
@@ -30,7 +46,7 @@ const HeaderMenu = () => {
                                 <li className="dropdown-menu-item">
                                     <Link to="#">All Pages <i className="las la-angle-down" /></Link>
                                     <ul className="dropdown-list">
-                                        <li><Link to="/">Home - Notch Menu</Link></li>
+                                        <li><Link to="/" onClick={handleHomeClick}>Home - Notch Menu</Link></li>
                                         <li><Link to="/home-2">Home Variant</Link></li>
                                         <li><Link to="/about">About Portfolio</Link></li>
                                         <li><Link to="/projects">Selected Work</Link></li>

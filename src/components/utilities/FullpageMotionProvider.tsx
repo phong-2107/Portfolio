@@ -25,26 +25,48 @@ export function FullpageMotionProvider({
 }: {
   children: React.ReactNode;
 }) {
+  const activeTimelines = React.useRef<gsap.core.Timeline[]>([]);
+
+  const runSectionEnter = React.useCallback((anchor: string, direction: "up" | "down") => {
+    activeTimelines.current.forEach((timeline) => timeline.kill());
+    activeTimelines.current = animateSectionEnter(anchor, direction);
+  }, []);
+
   React.useEffect(() => {
     const initialAnchor = opts.anchors[0];
 
     updateBodyTheme(initialAnchor);
-    requestAnimationFrame(() => animateSectionEnter(initialAnchor, "down"));
+    const frameId = requestAnimationFrame(() => runSectionEnter(initialAnchor, "down"));
 
     return () => {
+      cancelAnimationFrame(frameId);
+      activeTimelines.current.forEach((timeline) => timeline.kill());
+      activeTimelines.current = [];
+      gsap.killTweensOf([
+        ".anime",
+        ".rounded__div__down",
+        ".rounded__div__up",
+      ]);
+      document.body.style.pointerEvents = "";
       document.body.classList.remove("darkGradient", "lightGradient");
     };
-  }, []);
+  }, [runSectionEnter]);
 
   function onLeave(_origin: any, destination: any, direction: "up" | "down") {
-    animateSectionEnter(destination.anchor, direction);
+    document.body.style.pointerEvents = "none";
+    runSectionEnter(destination.anchor, direction);
     updateBodyTheme(destination.anchor);
+  }
+
+  function afterLoad() {
+    document.body.style.pointerEvents = "";
   }
 
   return (
     <ReactFullpage
       {...opts}
       onLeave={onLeave}
+      afterLoad={afterLoad}
       render={() => <ReactFullpage.Wrapper>{children}</ReactFullpage.Wrapper>}
     />
   );
@@ -71,11 +93,12 @@ function animateSectionEnter(anchor: string, direction: "up" | "down") {
   const bulgeSelector = `.${anchor} .${bulge}`;
   const animeTargets = gsap.utils.toArray<HTMLElement>(animeSelector);
   const bulgeTargets = gsap.utils.toArray<HTMLElement>(bulgeSelector);
+  const timelines: gsap.core.Timeline[] = [];
 
   gsap.killTweensOf([...animeTargets, ...bulgeTargets]);
 
   if (bulgeTargets.length > 0) {
-    gsap
+    const bulgeTimeline = gsap
       .timeline()
       .from(bulgeTargets, { duration: 0.1 })
       .fromTo(
@@ -87,10 +110,11 @@ function animateSectionEnter(anchor: string, direction: "up" | "down") {
           ease,
         },
       );
+    timelines.push(bulgeTimeline);
   }
 
   if (animeTargets.length > 0) {
-    gsap
+    const revealTimeline = gsap
       .timeline()
       .from(animeTargets, { duration: 0.3 })
       .fromTo(
@@ -104,5 +128,8 @@ function animateSectionEnter(anchor: string, direction: "up" | "down") {
           ease,
         },
       );
+    timelines.push(revealTimeline);
   }
+
+  return timelines;
 }

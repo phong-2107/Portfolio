@@ -436,6 +436,21 @@ const GhostCursor = ({
       rafRef.current = requestAnimationFrame(animate);
     };
 
+    // Pause WebGL loop when tab is hidden — major GPU saving
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (rafRef.current) {
+          cancelAnimationFrame(rafRef.current);
+          rafRef.current = null;
+          runningRef.current = false;
+        }
+      } else {
+        // Resume when tab becomes visible again
+        ensureLoop();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
     const ensureLoop = () => {
       if (!runningRef.current) {
         runningRef.current = true;
@@ -476,6 +491,7 @@ const GhostCursor = ({
       parent.removeEventListener('pointermove', onPointerMove);
       parent.removeEventListener('pointerenter', onPointerEnter);
       parent.removeEventListener('pointerleave', onPointerLeave);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       resizeObsRef.current?.disconnect();
 
       scene.clear();

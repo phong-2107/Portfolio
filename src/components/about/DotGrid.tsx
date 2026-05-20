@@ -1,4 +1,3 @@
-'use client';
 import { useRef, useEffect, useCallback, useMemo } from 'react';
 import { gsap } from 'gsap';
 
@@ -44,8 +43,8 @@ const DotGrid = ({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dotsRef = useRef<any[]>([]);
   const pointerRef = useRef({
-    x: 0,
-    y: 0,
+    x: -9999, // Start off-screen so no dots are active initially
+    y: -9999,
     vx: 0,
     vy: 0,
     speed: 0,
@@ -53,6 +52,12 @@ const DotGrid = ({
     lastX: 0,
     lastY: 0
   });
+
+  // RAF control: only run when needed
+  const rafIdRef = useRef<number>(0);
+  const isActiveRef = useRef(false); // true when pointer is near canvas
+  const idleFramesRef = useRef(0);
+  const IDLE_FRAMES_BEFORE_STOP = 90; // ~1.5s at 60fps
 
   const baseRgb = useMemo(() => hexToRgb(baseColor), [baseColor]);
   const activeRgb = useMemo(() => hexToRgb(activeColor), [activeColor]);
@@ -104,51 +109,89 @@ const DotGrid = ({
     dotsRef.current = dots;
   }, [dotSize, gap]);
 
-  useEffect(() => {
-    if (!circlePath) return;
+  // Draw one frame — returns true if any dot is "active" (colored differently)
+  const drawFrame = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !circlePath) return false;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return false;
 
-    let rafId: number;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
     const proxSq = proximity * proximity;
+    const { x: px, y: py } = pointerRef.current;
+    let anyActive = false;
 
-    const draw = () => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (const dot of dotsRef.current) {
+      const ox = dot.cx + dot.xOffset;
+      const oy = dot.cy + dot.yOffset;
+      const dx = dot.cx - px;
+      const dy = dot.cy - py;
+      const dsq = dx * dx + dy * dy;
 
-      const { x: px, y: py } = pointerRef.current;
-
-      for (const dot of dotsRef.current) {
-        const ox = dot.cx + dot.xOffset;
-        const oy = dot.cy + dot.yOffset;
-        const dx = dot.cx - px;
-        const dy = dot.cy - py;
-        const dsq = dx * dx + dy * dy;
-
-        let style = baseColor;
-        if (dsq <= proxSq) {
-          const dist = Math.sqrt(dsq);
-          const t = 1 - dist / proximity;
-          const r = Math.round(baseRgb.r + (activeRgb.r - baseRgb.r) * t);
-          const g = Math.round(baseRgb.g + (activeRgb.g - baseRgb.g) * t);
-          const b = Math.round(baseRgb.b + (activeRgb.b - baseRgb.b) * t);
-          style = `rgb(${r},${g},${b})`;
-        }
-
-        ctx.save();
-        ctx.translate(ox, oy);
-        ctx.fillStyle = style;
-        ctx.fill(circlePath);
-        ctx.restore();
+      let fillStyle = baseColor;
+      if (dsq <= proxSq) {
+        anyActive = true;
+        const dist = Math.sqrt(dsq);
+        const t = 1 - dist / proximity;
+        const r = Math.round(baseRgb.r + (activeRgb.r - baseRgb.r) * t);
+        const g = Math.round(baseRgb.g + (activeRgb.g - baseRgb.g) * t);
+        const b = Math.round(baseRgb.b + (activeRgb.b - baseRgb.b) * t);
+        fillStyle = `rgb(${r},${g},${b})`;
       }
 
-      rafId = requestAnimationFrame(draw);
+      // Also flag as active if the dot is still animating (offset non-zero)
+      if (Math.abs(dot.xOffset) > 0.05 || Math.abs(dot.yOffset) > 0.05) {
+        anyActive = true;
+      }
+
+      ctx.save();
+      ctx.translate(ox, oy);
+      ctx.fillStyle = fillStyle;
+      ctx.fill(circlePath);
+      ctx.restore();
+    }
+
+    return anyActive;
+  }, [proximity, baseColor, activeRgb, baseRgb, circlePath]);
+
+  const stopLoop = useCallback(() => {
+    if (rafIdRef.current) {
+      cancelAnimationFrame(rafIdRef.current);
+      rafIdRef.current = 0;
+    }
+  }, []);
+
+  const startLoop = useCallback(() => {
+    if (rafIdRef.current) return; // Already running
+
+    const loop = () => {
+      const hasActivity = drawFrame();
+
+      if (hasActivity) {
+        idleFramesRef.current = 0;
+      } else {
+        idleFramesRef.current++;
+      }
+
+      // Stop the RAF if nothing is happening for long enough
+      if (!isActiveRef.current && idleFramesRef.current >= IDLE_FRAMES_BEFORE_STOP) {
+        rafIdRef.current = 0;
+        return;
+      }
+
+      rafIdRef.current = requestAnimationFrame(loop);
     };
 
-    draw();
-    return () => cancelAnimationFrame(rafId);
-  }, [proximity, baseColor, activeRgb, baseRgb, circlePath]);
+    idleFramesRef.current = 0;
+    rafIdRef.current = requestAnimationFrame(loop);
+  }, [drawFrame]);
+
+  // Draw initial static frame (no animation needed on mount)
+  useEffect(() => {
+    if (!circlePath) return;
+    drawFrame();
+  }, [drawFrame, circlePath]);
 
   useEffect(() => {
     buildGrid();
@@ -167,8 +210,26 @@ const DotGrid = ({
   }, [buildGrid]);
 
   useEffect(() => {
+    // Cache rect — only re-query on scroll/resize, not every mousemove
+    let cachedRect: DOMRect | null = null;
+    let rectDirty = true;
+
+    const getRect = () => {
+      if (rectDirty || !cachedRect) {
+        cachedRect = canvasRef.current?.getBoundingClientRect() ?? null;
+        rectDirty = false;
+      }
+      return cachedRect;
+    };
+
+    const markRectDirty = () => { rectDirty = true; };
+    window.addEventListener('scroll', markRectDirty, { passive: true });
+    window.addEventListener('resize', markRectDirty, { passive: true });
+
     const onMove = (e: MouseEvent) => {
-      if (!canvasRef.current) return;
+      const rect = getRect();
+      if (!rect) return;
+
       const now = performance.now();
       const pr = pointerRef.current;
       const dt = pr.lastTime ? now - pr.lastTime : 16;
@@ -189,10 +250,16 @@ const DotGrid = ({
       pr.vx = vx;
       pr.vy = vy;
       pr.speed = speed;
-
-      const rect = canvasRef.current.getBoundingClientRect();
       pr.x = e.clientX - rect.left;
       pr.y = e.clientY - rect.top;
+
+      // Check if pointer is near the canvas at all before spawning work
+      const margin = proximity + 20;
+      const nearCanvas =
+        pr.x > -margin && pr.x < rect.width + margin &&
+        pr.y > -margin && pr.y < rect.height + margin;
+
+      if (!nearCanvas) return;
 
       for (const dot of dotsRef.current) {
         const dist = Math.hypot(dot.cx - pr.x, dot.cy - pr.y);
@@ -218,11 +285,23 @@ const DotGrid = ({
           });
         }
       }
+
+      startLoop();
+    };
+
+    const onMouseEnter = () => {
+      isActiveRef.current = true;
+      startLoop();
+    };
+
+    const onMouseLeave = () => {
+      isActiveRef.current = false;
+      // Don't stop immediately — let idle counter wind down naturally
     };
 
     const onClick = (e: MouseEvent) => {
-      if (!canvasRef.current) return;
-      const rect = canvasRef.current.getBoundingClientRect();
+      const rect = getRect();
+      if (!rect) return;
       const cx = e.clientX - rect.left;
       const cy = e.clientY - rect.top;
       for (const dot of dotsRef.current) {
@@ -250,17 +329,36 @@ const DotGrid = ({
           });
         }
       }
+      startLoop();
     };
 
-    const throttledMove = throttle(onMove, 50);
+    // Page visibility — pause when tab is hidden
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stopLoop();
+      }
+    };
+
+    const throttledMove = throttle(onMove, 32); // Reduced to ~30fps polling
     window.addEventListener('mousemove', throttledMove, { passive: true });
     window.addEventListener('click', onClick);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    const canvas = canvasRef.current;
+    canvas?.addEventListener('mouseenter', onMouseEnter);
+    canvas?.addEventListener('mouseleave', onMouseLeave);
 
     return () => {
       window.removeEventListener('mousemove', throttledMove);
       window.removeEventListener('click', onClick);
+      window.removeEventListener('scroll', markRectDirty);
+      window.removeEventListener('resize', markRectDirty);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      canvas?.removeEventListener('mouseenter', onMouseEnter);
+      canvas?.removeEventListener('mouseleave', onMouseLeave);
+      stopLoop();
     };
-  }, [maxSpeed, speedTrigger, proximity, resistance, returnDuration, shockRadius, shockStrength]);
+  }, [maxSpeed, speedTrigger, proximity, resistance, returnDuration, shockRadius, shockStrength, startLoop, stopLoop]);
 
   return (
     <div className={`dot-grid ${className}`} style={style}>

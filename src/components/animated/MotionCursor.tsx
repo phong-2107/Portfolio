@@ -40,15 +40,24 @@ const MotionCursor = () => {
         };
 
         const animate = () => {
-            dotX += (targetX - dotX) * 0.55;
-            dotY += (targetY - dotY) * 0.55;
-            ringX += (targetX - ringX) * 0.18;
-            ringY += (targetY - ringY) * 0.18;
+            const dx = targetX - dotX;
+            const dy = targetY - dotY;
+            const rdx = targetX - ringX;
+            const rdy = targetY - ringY;
+            
+            dotX += dx * 0.55;
+            dotY += dy * 0.55;
+            ringX += rdx * 0.18;
+            ringY += rdy * 0.18;
 
             dot.style.transform = `translate3d(${dotX}px, ${dotY}px, 0) translate(-50%, -50%)`;
             ring.style.transform = `translate3d(${ringX}px, ${ringY}px, 0) translate(-50%, -50%)`;
 
-            frameId = window.requestAnimationFrame(animate);
+            if (Math.abs(dx) > 0.1 || Math.abs(dy) > 0.1 || Math.abs(rdx) > 0.1 || Math.abs(rdy) > 0.1) {
+                frameId = window.requestAnimationFrame(animate);
+            } else {
+                frameId = 0;
+            }
         };
 
         const handleMouseMove = (event: MouseEvent) => {
@@ -56,10 +65,13 @@ const MotionCursor = () => {
             targetY = event.clientY;
             setCursorVisibility(true);
 
-            const target = event.target;
-            const isInteractive = target instanceof Element && Boolean(target.closest(interactiveSelector));
-            dot.classList.toggle("is-hovering", isInteractive);
-            ring.classList.toggle("is-hovering", isInteractive);
+            // Throttle DOM DOM traversal
+            if (!frameId) {
+                const target = event.target;
+                const isInteractive = target instanceof Element && Boolean(target.closest(interactiveSelector));
+                dot.classList.toggle("is-hovering", isInteractive);
+                ring.classList.toggle("is-hovering", isInteractive);
+            }
 
             if (!frameId) frameId = window.requestAnimationFrame(animate);
         };

@@ -36,10 +36,24 @@ export function usePointerInteractions() {
         if (reduceMotion) return;
 
         let activeElement: HTMLElement | null = null;
+        // Cached rect — updated on element change, scroll, and resize, NOT every mousemove
         let activeRect: DOMRect | null = null;
+        let rectDirty = false;
         let frameId = 0;
         let nextX = 0;
         let nextY = 0;
+
+        const refreshRect = () => {
+            if (activeElement && rectDirty) {
+                activeRect = activeElement.getBoundingClientRect();
+                rectDirty = false;
+            }
+        };
+
+        // Mark rect as stale on scroll/resize so it gets re-queried next activation
+        const markRectDirty = () => { rectDirty = true; };
+        window.addEventListener("scroll", markRectDirty, { passive: true });
+        window.addEventListener("resize", markRectDirty, { passive: true });
 
         const clearActiveElement = () => {
             if (!activeElement) return;
@@ -48,6 +62,7 @@ export function usePointerInteractions() {
             resetVars(activeElement);
             activeElement = null;
             activeRect = null;
+            rectDirty = false;
 
             if (frameId) {
                 window.cancelAnimationFrame(frameId);
@@ -78,9 +93,16 @@ export function usePointerInteractions() {
                 activeElement = element;
                 activeElement.classList.add("motion-hover", "is-pointer-active");
                 activeElement.style.setProperty("--motion-scale", String(getMotionConfig(activeElement).scale));
+                // Fresh element — always re-query rect
+                activeRect = activeElement.getBoundingClientRect();
+                rectDirty = false;
+            } else {
+                // Same element — only re-query if dirty (scroll/resize happened)
+                refreshRect();
             }
 
-            activeRect = activeElement.getBoundingClientRect();
+            if (!activeRect) return;
+
             nextX = event.clientX - activeRect.left;
             nextY = event.clientY - activeRect.top;
 
@@ -109,14 +131,23 @@ export function usePointerInteractions() {
             clearActiveElement();
         };
 
+        // Pause when tab is hidden — no point computing transforms off-screen
+        const handleVisibilityChange = () => {
+            if (document.hidden) clearActiveElement();
+        };
+
         document.addEventListener("mousemove", handleMouseMove, { passive: true, capture: true });
         document.addEventListener("mouseout", handleMouseOut, { capture: true });
+        document.addEventListener("visibilitychange", handleVisibilityChange);
         window.addEventListener("blur", clearActiveElement);
 
         return () => {
             document.removeEventListener("mousemove", handleMouseMove, { capture: true });
             document.removeEventListener("mouseout", handleMouseOut, { capture: true });
+            document.removeEventListener("visibilitychange", handleVisibilityChange);
             window.removeEventListener("blur", clearActiveElement);
+            window.removeEventListener("scroll", markRectDirty);
+            window.removeEventListener("resize", markRectDirty);
             clearActiveElement();
         };
     }, []);

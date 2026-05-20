@@ -1,10 +1,24 @@
 import sidebarbg from "/assets/images/sidebarbg.png";
 import SocialShareV1 from "../social/SocialShareV1";
+import { moveToSection } from "../utilities/scrollNavigation";
 import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 const HeaderSidebar = () => {
     const [isSidebarActive, setIsSidebarActive] = useState(false);
     const [isHamburgActive, setIsHamburgActive] = useState(false);
+    const location = useLocation();
+    const navigate = useNavigate();
+
+    const sectionLinks = [
+        { label: "About Us", anchor: "about" },
+        { label: "Services", anchor: "services" },
+        { label: "Projects", anchor: "feature" },
+        { label: "Awards", anchor: "awards" },
+        { label: "Members", anchor: "team" },
+        { label: "Pricing", anchor: "price" },
+        { label: "Contact", anchor: "contact" },
+    ];
 
     useEffect(() => {
         const handleScroll = () => {
@@ -28,6 +42,17 @@ const HeaderSidebar = () => {
     const handleCloseClick = () => {
         setIsSidebarActive(false);
         document.body.style.overflow = "auto";
+    };
+
+    const handleSectionClick = (anchor: string) => {
+        handleCloseClick();
+
+        if (location.pathname === "/") {
+            moveToSection(anchor);
+            return;
+        }
+
+        navigate(`/#${anchor}`);
     };
 
     return (
@@ -67,27 +92,19 @@ const HeaderSidebar = () => {
                     {/* Sidebar menu */}
                     <nav className="sidebar-menu">
                         <ul className="menu" id="sidebar-menu-id">
-                            <li>
-                                <a href="#about" onClick={handleCloseClick}>About Us</a>
-                            </li>
-                            <li>
-                                <a href="#services" onClick={handleCloseClick}>Services</a>
-                            </li>
-                            <li>
-                                <a href="#projects" onClick={handleCloseClick}>Projects</a>
-                            </li>
-                            <li>
-                                <a href="#awards" onClick={handleCloseClick}>Awards</a>
-                            </li>
-                            <li>
-                                <a href="#team" onClick={handleCloseClick}>Members</a>
-                            </li>
-                            <li>
-                                <a href="#pricing" onClick={handleCloseClick}>Pricing</a>
-                            </li>
-                            <li>
-                                <a href="#contact" onClick={handleCloseClick}>Contact</a>
-                            </li>
+                            {sectionLinks.map((link) => (
+                                <li key={link.anchor}>
+                                    <a
+                                        href={`/#${link.anchor}`}
+                                        onClick={(event) => {
+                                            event.preventDefault();
+                                            handleSectionClick(link.anchor);
+                                        }}
+                                    >
+                                        {link.label}
+                                    </a>
+                                </li>
+                            ))}
                         </ul>
                     </nav>
                     <div className="header-sidebar-bottom">

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import btnArrowIcon from "/assets/images/btn-arrow.svg";
 import { Link } from "react-router-dom";
 import { Bulge } from "../utilities/Bulge";
@@ -43,8 +43,23 @@ const HeroV1 = () => {
             }
         };
 
+        let cachedRect: DOMRect | null = null;
+        let rectDirty = true;
+
+        const getRect = () => {
+            if (rectDirty || !cachedRect) {
+                cachedRect = root.getBoundingClientRect();
+                rectDirty = false;
+            }
+            return cachedRect;
+        };
+
+        const markRectDirty = () => { rectDirty = true; };
+        window.addEventListener("scroll", markRectDirty, { passive: true });
+        window.addEventListener("resize", markRectDirty, { passive: true });
+
         const handlePointerMove = (event: PointerEvent) => {
-            const rect = root.getBoundingClientRect();
+            const rect = getRect();
             isInsideHero = true;
             targetX = event.clientX - rect.left;
             targetY = event.clientY - rect.top;
@@ -75,8 +90,30 @@ const HeroV1 = () => {
         return () => {
             root.removeEventListener("pointermove", handlePointerMove);
             root.removeEventListener("pointerleave", handlePointerLeave);
+            window.removeEventListener("scroll", markRectDirty);
+            window.removeEventListener("resize", markRectDirty);
 
             if (frameId) window.cancelAnimationFrame(frameId);
+        };
+    }, []);
+
+    const [isIntersecting, setIsIntersecting] = useState(true);
+
+    useEffect(() => {
+        const root = rootRef.current;
+        if (!root) return;
+
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                setIsIntersecting(entry.isIntersecting);
+            },
+            { threshold: 0.01 } // Trigger when at least 1% visible
+        );
+
+        observer.observe(root);
+
+        return () => {
+            observer.disconnect();
         };
     }, []);
 
@@ -85,41 +122,44 @@ const HeroV1 = () => {
             <Bulge type="Light" />
             <div className="hero-sec w-100" data-motion-el="hero">
                 <div className="custom-container">
-                    <div className="hero-inner" data-motion-el="hero-inner">
+                    <div className="hero-inner hero-v1-layout" data-motion-el="hero-inner">
 
                         {/* Video Section */}
                         <div className="hero-video anime" data-motion-el="hero-video">
                             {/* @ts-ignore */}
-                            <spline-viewer url="https://prod.spline.design/4QDf3qwGtpRrRVFU/scene.splinecode"></spline-viewer>
+                            <spline-viewer 
+                                style={{ display: isIntersecting ? 'block' : 'none' }}
+                                url="https://prod.spline.design/4QDf3qwGtpRrRVFU/scene.splinecode"
+                            ></spline-viewer>
                         </div>
 
-                        <div className="hero-top anime" data-motion-el="hero-top">
-
-                            {/* Hero Description */}
-                            <div className="hero-top-desc" data-motion-el="hero-top-desc">
-                                <p data-motion-el="hero-copy-primary">{`"I design and build immersive digital experiences where motion, interface, and storytelling work as one system."`}</p>
-                                <p data-motion-el="hero-copy-secondary">Selected work across portfolio websites, interactive landing pages, visual systems, and high-impact product moments for modern brands.</p>
-                            </div>
-
-                            {/* Author Information */}
-                            <div className="author-info" data-motion-el="author-info">
-                                <h4>PHONG DEV Portfolio</h4>
-                                <span>Creative Developer / Digital Designer</span>
-                            </div>
+                        {/* Massive Cinematic Title */}
+                        <div className="hero-title-wrapper anime" data-motion-el="hero-title">
+                            <h1 className="hero-title-main">
+                                <span className="line-1" data-motion-el="hero-title-line-1">Digital Craft</span>
+                                <span className="line-2" data-motion-el="hero-title-line-2">In Motion</span>
+                            </h1>
                         </div>
 
-                        {/* Hero Bottom Section */}
-                        <div className="hero-bottom anime" data-motion-el="hero-bottom">
-                            <div className="left" data-motion-el="hero-title">
-                                <h2 data-motion-el="hero-title-line-1">Digital Craft</h2>
-                                <h2 data-motion-el="hero-title-line-2">In Motion</h2>
+                        {/* Framing Elements */}
+                        <div className="hero-meta-wrapper anime">
+                            <div className="hero-meta-left">
+                                <div className="author-info" data-motion-el="author-info">
+                                    <h4>PHONG DEV</h4>
+                                    <span>Creative Developer / Designer</span>
+                                </div>
+                                <Link to="/contact" className="theme-btn" data-motion-el="hero-cta">
+                                    Download my Portfolio
+                                    <img src={btnArrowIcon} alt="icon" />
+                                </Link>
                             </div>
 
-                            {/* Button Section */}
-                            <Link to="/contact" className="theme-btn" data-motion-el="hero-cta">
-                                Download my Portfolio
-                                <img src={btnArrowIcon} alt="icon" />
-                            </Link>
+                            <div className="hero-meta-right">
+                                <div className="hero-desc" data-motion-el="hero-top-desc">
+                                    <p data-motion-el="hero-copy-primary">{`"I design and build immersive digital experiences where motion, interface, and storytelling work as one system."`}</p>
+                                    <p data-motion-el="hero-copy-secondary">Selected work across portfolio websites, interactive landing pages, visual systems, and high-impact product moments for modern brands.</p>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>

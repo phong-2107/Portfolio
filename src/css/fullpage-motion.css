@@ -9,27 +9,19 @@
 }
 
 body.lightGradient {
-  background: linear-gradient(
-    90deg,
-    var(--colorWhite) 0%,
-    var(--colorSecondaryHalfLight) 100%
-  );
+  background: transparent;
 }
 
 body.darkGradient {
-  background: linear-gradient(90deg, #000000 0%, #222121 100%);
+  background: transparent;
 }
 
 .lightGradient {
-  background: linear-gradient(
-    90deg,
-    var(--colorWhite) 0%,
-    var(--colorSecondaryHalfLight) 100%
-  );
+  background: transparent;
 }
 
 .darkGradient {
-  background: linear-gradient(90deg, #000000 0%, #222121 100%);
+  background: transparent;
 }
 
 .section {

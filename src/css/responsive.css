@@ -380,6 +380,18 @@
     .hero-sec .hero-top {
         max-width: 100%;
     }
+    
+    .hero-v1-layout .hero-meta-wrapper {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 32px;
+    }
+    .hero-v1-layout .hero-meta-right {
+        max-width: 100%;
+    }
+    .hero-v1-layout .hero-title-main {
+        font-size: clamp(48px, 12vw, 80px);
+    }
 
     .hero-sec .hero-inner .hero-shape {
         width: 308px;
@@ -629,6 +641,21 @@
 }
 
 @media (max-width: 767px) {
+    .feature-project .v1-project-infos {
+        padding: 10px 16px 16px;
+        gap: 24px;
+    }
+
+    .feature-project .project-title {
+        font-size: 28px;
+    }
+
+    .feature-project .project-meta-wrap {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+    }
+
     .about-sec .funfacts-wrap {
         grid-template-columns: repeat(1, 1fr);
     }
